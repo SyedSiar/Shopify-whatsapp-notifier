@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Order Notifier</title>
+    <script src="https://unpkg.com/@shopify/app-bridge"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, San Francisco, Segoe UI, Roboto, Helvetica Neue, sans-serif; padding: 20px; }
+        .order { border: 1px solid #e1e1e1; padding: 15px; margin-bottom: 10px; border-radius: 5px; }
+        button { background-color: #5e8e3e; color: white; border: none; padding: 8px 12px; margin: 5px; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #4a7c2d; }
+    </style>
+</head>
+<body>
+    <h1>Orders Ready for WhatsApp Notification</h1>
+    <div id="order-list">
+        <p>Loading orders...</p>
+    </div>
+
+    <script>
+        // Function to format the message
+        function formatMessage(order) {
+            const customer = order.customer;
+            const items = order.lineItems.edges.map(edge => `- ${edge.node.title} (Qty: ${edge.node.quantity})`).join('\n');
+            return `Hello ${customer.firstName} ${customer.lastName}! 👋\n\nThank you for your order from Our Store! \n\n*Order #:* ${order.name}\n*Amount:* ${order.currentTotalPrice.amount} ${order.currentTotalPrice.currencyCode}\n\n*Items:* \n${items}\n\nWe will notify you when your order ships!\n\nBest,\nThe Team`;
+        }
+
+        // Function to create the WhatsApp link
+        function createWhatsAppLink(phone, text) {
+            // Format phone number: remove spaces, dashes, parentheses
+            const formattedPhone = phone.replace(/\D/g, '');
+            // Encode the message for a URL
+            const encodedText = encodeURIComponent(text);
+            return `https://wa.me/${formattedPhone}?text=${encodedText}`;
+        }
+
+        // Function to copy text to clipboard
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Message copied to clipboard!');
+            }).catch(err => {
+                console.error('Could not copy text: ', err);
+            });
+        }
+
+        // Fetch and display orders
+        async function loadOrders() {
+            try {
+                const response = await fetch('/api/orders');
+                const orders = await response.json();
+                const orderListEl = document.getElementById('order-list');
+                orderListEl.innerHTML = ''; // Clear loading message
+
+                if (orders.length === 0) {
+                    orderListEl.innerHTML = '<p>No paid orders found.</p>';
+                    return;
+                }
+
+                orders.forEach(order => {
+                    const orderEl = document.createElement('div');
+                    orderEl.className = 'order';
+                    const messageText = formatMessage(order);
+                    const whatsappLink = order.customer?.phone ? createWhatsAppLink(order.customer.phone, messageText) : '#';
+
+                    orderEl.innerHTML = `
+                        <h3>Order ${order.name} - ${order.createdAt.split('T')[0]}</h3>
+                        <p><strong>Customer:</strong> ${order.customer?.firstName || 'N/A'} ${order.customer?.lastName || ''}</p>
+                        <p><strong>Total:</strong> ${order.currentTotalPrice.amount} ${order.currentTotalPrice.currencyCode}</p>
+                        <button onclick="copyToClipboard('${messageText.replace(/'/g, "\\'")}')">Copy Message</button>
+                        ${order.customer?.phone ? `<a href="${whatsappLink}" target="_blank"><button>Go to WhatsApp</button></a>` : '<button disabled>No Phone Number</button>'}
+                    `;
+                    orderListEl.appendChild(orderEl);
+                });
+            } catch (error) {
+                console.error("Failed to load orders:", error);
+                document.getElementById('order-list').innerHTML = '<p>Error loading orders.</p>';
+            }
+        }
+
+        // Load the orders when the page is ready
+        document.addEventListener('DOMContentLoaded', loadOrders);
+    </script>
+</body>
+</html>

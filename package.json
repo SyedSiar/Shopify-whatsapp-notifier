@@ -1,0 +1,17 @@
+{
+  "name": "shopify-whatsapp-notifier",
+  "version": "1.0.0",
+  "description": "A tool to send WhatsApp order notifications manually from Shopify admin.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@shopify/shopify-api-node": "^3.1.0",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "isomorphic-fetch": "^3.0.0"
+  },
+  "author": "You",
+  "license": "MIT"
+}
